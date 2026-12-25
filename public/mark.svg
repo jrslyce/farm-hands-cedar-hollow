@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 90" fill="#fff3d2">
+<defs>
+<path id="leaf" d="M0 0Q-9 -3 -9 -15Q1 -10 0 0"/>
+<g id="wheat" fill="#ffcb62">
+<path d="M91 86Q51 78 37 25Q53 76 95 84"/>
+<use href="#leaf" transform="translate(38 28) rotate(13)"/>
+<g transform="translate(42 39) rotate(-16)"><use href="#leaf"/><use href="#leaf" transform="scale(-1 1)"/></g>
+<g transform="translate(49 51) rotate(-24)"><use href="#leaf"/><use href="#leaf" transform="scale(-1 1)"/></g>
+<g transform="translate(57 63) rotate(-36)"><use href="#leaf"/><use href="#leaf" transform="scale(-1 1)"/></g>
+<g transform="translate(68 73) rotate(-46)"><use href="#leaf"/><use href="#leaf" transform="scale(-1 1)"/></g>
+<g transform="translate(80 80) rotate(-57)"><use href="#leaf"/><use href="#leaf" transform="scale(-1 1)"/></g>
+</g>
+</defs>
+<use href="#wheat"/><use href="#wheat" transform="translate(260 0) scale(-1 1)"/>
+<g fill="#ffcb62"><path transform="rotate(-80 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(-72 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(-64 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(-56 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(-48 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(-40 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(-32 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(-24 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(-16 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(-8 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(0 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(8 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(16 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(24 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(32 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(40 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(48 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(56 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(64 130 63)" d="M129 28L130 5L131 28Z"/><path transform="rotate(72 130 63)" d="M129 28L130 13L131 28Z"/><path transform="rotate(80 130 63)" d="M129 28L130 5L131 28Z"/></g>
+<path d="M96 57L105 41 130 28 155 41 164 57 159 57 152 44 130 33 108 44 101 57Z"/>
+<path fill-rule="evenodd" d="M104 58L110 46 130 36 150 46 156 58V63Q130 57 104 64ZM125 43V50H135V43ZM119 53V60H141V53Z"/>
+<path d="M78 74Q130 48 182 74Q130 58 78 74M87 77Q106 70 129 70Q109 74 102 82ZM108 83Q124 72 142 71Q129 76 123 86ZM130 86Q141 75 154 73Q145 78 143 85ZM150 84Q154 78 164 75L174 78Z"/>
+</svg>

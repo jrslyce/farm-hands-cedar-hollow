@@ -1,0 +1,358 @@
+#screens {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+#screens button {
+  pointer-events: auto;
+}
+.hud {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  --space: clamp(14px, 2vw, 32px);
+  container-type: inline-size;
+  text-shadow: 0 1px 3px #0005;
+}
+.hud + .hud {
+  border-left: 3px solid #16251d;
+}
+.top,
+.map,
+.dash,
+.tips,
+.notice,
+.touch {
+  position: absolute;
+}
+.top {
+  top: var(--space);
+  left: var(--space);
+  right: var(--space);
+  display: flex;
+  gap: 9px;
+}
+.bar,
+.dash,
+.tips,
+.map,
+.notice,
+.touch button {
+  background: #12231eef;
+  border: 1px solid #ffffff3b;
+  box-shadow: 0 3px 12px #0002;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.top .bar {
+  padding: 0 15px;
+  height: 46px;
+  font-weight: 700;
+  gap: 9px;
+}
+.top .bar:first-child {
+  margin-right: auto;
+}
+.bar svg,
+.seat,
+.speed,
+.model {
+  color: var(--gold);
+}
+.seat {
+  padding-right: 10px;
+  border-right: 1px solid var(--line);
+}
+.dash {
+  bottom: var(--space);
+  right: var(--space);
+  display: flex;
+  align-items: center;
+  padding: 13px 21px 13px 0;
+}
+.speed {
+  width: 84px;
+  display: grid;
+  text-align: center;
+  line-height: 1;
+  font-size: 11px;
+}
+.speed strong {
+  font-size: 2.45rem;
+  color: white;
+  line-height: 1;
+}
+.dash > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+  min-width: 130px;
+}
+.tool {
+  margin-top: 4px;
+}
+.map {
+  width: clamp(120px, 12vw, 178px);
+  height: auto;
+  left: var(--space);
+  bottom: var(--space);
+  border: 3px solid #ece7d9cc;
+}
+.tips,
+.notice {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 15px;
+  white-space: nowrap;
+}
+.tips {
+  bottom: var(--space);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tips kbd:not(:first-child) {
+  margin-left: 10px;
+}
+.notice {
+  top: calc(var(--space) + 56px);
+  white-space: normal;
+  text-align: center;
+  width: max-content;
+  max-width: 90%;
+  color: #ffe4a2;
+}
+.notice:empty,
+.touch {
+  display: none;
+}
+@container (max-width:950px) {
+  .tips {
+    bottom: auto;
+    top: calc(var(--space) + 52px);
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .notice {
+    top: calc(var(--space) + 96px);
+  }
+  .map {
+    width: 110px;
+  }
+}
+@container (max-width:580px) {
+  .top .bar {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .top .bar span:has(kbd) {
+    display: none;
+  }
+  .dash {
+    font-size: 12px;
+    padding: 8px 10px 8px 0;
+  }
+  .speed {
+    width: 55px;
+  }
+  .dash > div + div {
+    padding-left: 10px;
+    min-width: 102px;
+  }
+  .map {
+    width: 92px;
+  }
+  .hud strong {
+    font-size: 15px;
+  }
+  .speed strong {
+    font-size: 24px;
+  }
+}
+@media (pointer: coarse) {
+  .touch {
+    display: flex;
+    gap: 7px;
+    bottom: 14px;
+  }
+  .touch button {
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    font-size: 18px;
+  }
+  .steering {
+    left: 12px;
+  }
+  .drive {
+    right: 12px;
+    flex-direction: column;
+  }
+  .actions {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .actions button {
+    height: 44px;
+    width: 44px;
+    font-size: 15px;
+  }
+  .dash {
+    bottom: 90px;
+    right: 80px;
+    transform: scale(0.8);
+    transform-origin: bottom right;
+  }
+  .map {
+    bottom: 88px;
+    width: 94px;
+  }
+  .tips {
+    display: none;
+  }
+  .notice {
+    top: 70px;
+  }
+  @container (max-width:490px) {
+    .actions {
+      bottom: 85px;
+      left: 12px;
+      transform: none;
+    }
+    .map {
+      bottom: auto;
+      top: 73px;
+      width: 75px;
+    }
+    .dash {
+      bottom: 147px;
+      right: 12px;
+    }
+    .notice {
+      top: 155px;
+    }
+  }
+  @container (max-height:500px) {
+    .map {
+      width: 70px;
+    }
+  }
+}
+@media (max-height: 430px) {
+  .hud {
+    --space: 10px;
+  }
+  .map {
+    width: 83px;
+  }
+  .top .bar,
+  .top .round {
+    height: 39px;
+  }
+  .dash {
+    padding-block: 5px;
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+  .split .map {
+    top: 60px;
+    bottom: auto;
+    width: 65px;
+  }
+  .split .actions {
+    left: 126px;
+    bottom: 12px;
+    transform: none;
+    gap: 4px;
+  }
+  .split .actions button {
+    width: 40px;
+    height: 44px;
+  }
+  .split .touch:not(.actions) button {
+    width: 48px;
+    height: 48px;
+  }
+  .split .dash {
+    bottom: 70px;
+    right: 66px;
+  }
+  .split .notice {
+    top: 58px;
+    max-width: 52%;
+    font-size: 11px;
+  }
+}
+@container (max-width:350px) {
+  .bar svg:not(button svg),
+  .tips,
+  .top .bar:first-child svg {
+    display: none;
+  }
+  .top {
+    gap: 3px;
+    left: 4px;
+    right: 4px;
+    flex-wrap: wrap;
+  }
+  .top .bar:first-child {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .top .bar:first-child .seat {
+    padding-right: 4px;
+  }
+  .map {
+    width: 65px;
+  }
+}
+@media (pointer: coarse) and (max-width: 730px) and (orientation: landscape) {
+  .split .actions {
+    left: 10px;
+    bottom: 70px;
+  }
+  .split .dash {
+    bottom: 125px;
+    right: 10px;
+  }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  .split .top {
+    justify-content: space-evenly;
+  }
+  .split .top .bar:first-child {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .split .map {
+    top: 130px;
+    left: 7px;
+  }
+  .split .actions,
+  .split .steering {
+    left: 3px;
+    gap: 2px;
+  }
+  .split .drive {
+    right: 3px;
+  }
+  .split .drive button,
+  .split .steering button {
+    width: 46px;
+  }
+  .split .actions button {
+    width: 22cqw;
+  }
+  .split .actions {
+    bottom: 128px;
+  }
+  .split .dash {
+    bottom: 185px;
+  }
+  .split .notice {
+    top: 216px;
+    font-size: 12px;
+  }
+}

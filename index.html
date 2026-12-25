@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#192920" />
+    <title>Farm Hands · Cedar Hollow</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" as="image" href="/hollow.jpg" />
+  </head>
+  <body>
+    <main id="title">
+      <section class="menu">
+        <div class="brand">
+          <img src="/mark.svg" alt="" />
+          <h1>FARM HANDS</h1>
+          <div class="place">Cedar Hollow</div>
+        </div>
+        <div class="options">
+          <button data-action="solo" class="choice gold">
+            <i data-lucide="user-round"></i>Play solo<i data-lucide="chevron-right"></i>
+          </button>
+          <button data-action="coop" class="choice">
+            <i data-lucide="users-round"></i>Couch co-op<i data-lucide="chevron-right"></i>
+          </button>
+          <button data-action="guide" class="plain"><i data-lucide="gamepad-2"></i>Controls</button>
+        </div>
+        <div id="status" role="status"></div>
+      </section>
+      <footer><span id="pads"></span><button class="plain" data-action="credits">Credits</button></footer>
+    </main>
+    <div id="screens" hidden></div>
+    <nav id="utilities">
+      <button aria-label="Sound" title="Sound" data-action="sound"></button
+      ><button aria-label="Fullscreen" title="Fullscreen" data-action="full">
+        <i data-lucide="maximize"></i>
+      </button>
+    </nav>
+    <dialog id="dialog"></dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
