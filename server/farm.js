@@ -6,12 +6,13 @@ import {
   TICK_RATE,
   PIT,
   GRAIN_PRICE,
+  CORN_PRICE,
   TRANSFER_RADIUS,
   PIT_RADIUS,
   GRID_SIZE,
 } from '../shared.js'
 import { initialField, Land } from './land.js'
-import { Vehicle, distance, drive, machine, parkSpot } from './vehicle.js'
+import { Vehicle, distance, drive, machine, parkSpot, recoverSpot } from './vehicle.js'
 
 const Sign = schema({ x: t.float32(), z: t.float32(), text: t.string() }, 'Sign')
 const FarmState = schema(
@@ -21,6 +22,8 @@ const FarmState = schema(
     money: t.number().default(500000),
     harvest: t.number().default(0),
     seed: t.number().default(600),
+    cornSeed: t.number().default(300),
+    grassSeed: t.number().default(250),
     spray: t.number().default(100),
     fertilizer: t.number().default(100),
     tools: t.map('uint8'),
@@ -66,7 +69,7 @@ function restore(saved) {
     saved.version !== 1 ||
     !Number.isSafeInteger(saved.tick) ||
     field.length !== GRID_SIZE ||
-    !field.every((r) => r.length === GRID_SIZE && /^[.RSCGW]+$/.test(r)) ||
+    !field.every((r) => r.length === GRID_SIZE && /^[.RSCGWNKgTM]+$/.test(r)) ||
     !vehicles.tractor1 ||
     !vehicles.tractor2 ||
     !Array.isArray(saved.growth)
@@ -172,6 +175,13 @@ export class Farm {
       return
     }
     if (s.paused) return notify('Resume the farm first.')
+    if (type === 'recover') {
+      const spot = recoverSpot(v, s.vehicles)
+      if (!spot) return notify('No clear drive-out path nearby.')
+      op.input = neutral
+      Object.assign(v, spot, { speed: 0, steer: 0, down: false, dump: 0, transfer: false, transferTarget: '' })
+      return notify('Vehicle recovered to a clear spot.')
+    }
     if (type === 'buy') return this.buy(op, id, message.supply === true)
     if (type === 'use') {
       const target = s.vehicles.get(id)
@@ -187,8 +197,8 @@ export class Farm {
     }
     switch (type) {
       case 'trial': {
-        if (!Object.hasOwn(MODELS, id) || MODELS[id].kind !== 'tractor')
-          return notify('Choose a tractor to test.')
+        if (!Object.hasOwn(MODELS, id) || !['tractor', 'utility'].includes(MODELS[id].kind))
+          return notify('Choose a tractor or pickup to test.')
         const trial = machine('trial' + op.seat, id, op.seat, 47 + 8 * (op.seat - 1), -35)
         if ([...s.vehicles.values()].some((other) => distance(trial, other) < 5))
           return notify('Clear the test drive area first.')
@@ -207,9 +217,9 @@ export class Farm {
       case 'tool':
       case 'cycle': {
         if (kind !== 'tractor') return notify('Use a tractor to switch implements.')
-        const choices = [...s.tools.keys()]
+        const choices = [...s.tools.keys()].flatMap((tool) => tool === 'drill' ? ['drill', 'grassDrill'] : [tool])
         const selected = type === 'tool' ? id : choices[(choices.indexOf(v.tool) + 1) % choices.length]
-        if (selected !== 'none' && !s.tools.has(selected)) return notify('Purchase that implement first.')
+        if (selected !== 'none' && !choices.includes(selected)) return notify('Purchase that implement first.')
         v.tool = selected
         v.down = false
         break
@@ -279,7 +289,8 @@ export class Farm {
 
   transfer(op, id) {
     const v = op.vehicle
-    if (v.model !== 'combine' && v.model !== 'wagon') return op.notice('Transfer from a combine or wagon.')
+    const combine = MODELS[v.model].kind === 'combine'
+    if (!combine && v.model !== 'wagon') return op.notice('Transfer from a combine or wagon.')
     if (v.transfer) {
       v.transferTarget = ''
       v.transfer = false
@@ -291,13 +302,13 @@ export class Farm {
         (other) =>
           (!id || id === other.id) &&
           distance(v, other) <= TRANSFER_RADIUS &&
-          (other.model === 'semi' || (v.model === 'combine' && other.model === 'wagon')) &&
+          (other.model === 'semi' || (combine && other.model === 'wagon')) &&
           other.grain < MODELS[other.model].capacity &&
           !other.dump,
       )
       .sort((a, b) => distance(v, a) - distance(v, b))[0]
     if (!target)
-      return op.notice('Bring a ' + (v.model === 'combine' ? 'wagon or ' : '') + 'semi within 12 m.')
+      return op.notice('Bring a ' + (combine ? 'wagon or ' : '') + 'semi within 12 m.')
     if (v.dump) return
     v.transferTarget = target.id
     v.transfer = true
@@ -320,11 +331,13 @@ export class Farm {
     if (v.dump) {
       v.dump += 1 / (3 * TICK_RATE)
       if (v.dump >= 1) {
-        const proceeds = v.grain * GRAIN_PRICE
+        const proceeds = (v.grain - v.corn) * GRAIN_PRICE + v.corn * CORN_PRICE
+        const crop = !v.corn ? 'wheat' : v.corn === v.grain ? 'corn' : 'grain'
         s.money += proceeds
         v.grain = 0
+        v.corn = 0
         v.dump = 0
-        op.notice('Sold wheat for $' + proceeds.toLocaleString('en-US'))
+        op.notice('Sold ' + crop + ' for $' + proceeds.toLocaleString('en-US'))
       }
     }
     if (!v.transfer) return
@@ -334,8 +347,11 @@ export class Farm {
         ? Math.min(1, v.grain, MODELS[to.model].capacity - to.grain)
         : 0
     if (amount > 0) {
+      const corn = Math.min(v.corn, amount)
       v.grain -= amount
       to.grain += amount
+      v.corn -= corn
+      to.corn += corn
     }
     if (!amount || !v.grain || to.grain >= MODELS[to.model].capacity) {
       v.transfer = false
@@ -350,7 +366,8 @@ export class Farm {
     for (const op of this.operators.values()) {
       const v = op.vehicle
       const input = this.tick - op.lastInput > TICK_RATE / 2 ? neutral : op.input
-      if (!v.dump && drive(v, input, this.state.vehicles) && v.down) {
+      const moved = !v.dump && drive(v, input, this.state.vehicles)
+      if ((moved || v.tool === 'droneSpray') && v.down) {
         const warning = this.land.work(v, this.tick)
         if (warning) op.notice(warning)
       }

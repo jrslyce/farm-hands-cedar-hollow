@@ -15,7 +15,7 @@ npm start
 Open [Cedar Hollow](http://127.0.0.1:2567). Use `npm start` on subsequent runs or `npm run dev` to rebuild and start. The host serves the Vite build and WebSockets together. All art, fonts, decoders and sounds are local. Installation needs npm access. No account is required to play or save.
 
 - **Play Solo** takes one seat. Use the keyboard, touch controls or a standard browser gamepad.
-- **Couch Co-op** takes both seats on one display, with two network sessions. With one controller P1 drives on the keyboard and P2 uses the controller. With two pads the lower browser index goes to P1. Connect them to the display device and press a button on each to expose them to the browser. Android works best in landscape.
+- **Couch Co-op** takes both seats on one display, with two network sessions. With one controller P1 drives on the keyboard and P2 uses the controller. With two pads the lower browser index goes to P1. Connect them to the display device over Bluetooth or USB and press a button on each to expose them to the browser. On Mac, a standard-mapped Switch Pro can share the game with a wired PowerA NSW Spectra even when Chrome reports the Spectra without a standard mapping. Android works best in landscape.
 - **Two screens** can each choose Play Solo on the same host. The second operator joins the existing farm. A third operator cannot join. Each screen uses its own controls.
 
 | Action | Keyboard | Standard controller |
@@ -29,9 +29,11 @@ Open [Cedar Hollow](http://127.0.0.1:2567). Use `npm start` on subsequent runs o
 | Transfer to nearest receiver | T | Right bumper |
 | Pause or resume both operators | Esc | Menu / Options |
 
-Use the D-pad and A to navigate menus. Use the keyboard or onscreen keyboard to type a sign. Touch steering and throttle buttons support simultaneous presses. The four touch actions from left to right operate the implement, cycle tools, change the camera and transfer grain. The barn icon opens the farm menu.
+Use the D-pad, left stick or **L/R** shoulder buttons to move between menu options. The bottom face button selects and the right face button goes back. On a Switch Pro controller, **B** selects, **A** goes back or opens the farm menu while driving, and **+** pauses or resumes play. Each view shows its assigned controller. In split-screen, the farm menu opens within the view of the player who opened it. Both players can browse separately, or one can drive while the other browses. The shared pause menu lets you swap two controllers or enable **P2 stick throttle** for forward and reverse on the left stick. Use the keyboard or onscreen keyboard to type a sign. Touch steering and throttle buttons support simultaneous presses. The four touch actions from left to right operate the implement, cycle tools, change the camera and transfer grain. The barn icon opens the farm menu.
 
 ## Your first day
+
+If you get stuck, open your farm menu and choose **Recover Vehicle**. Your current rig moves to a clear spot within 24 metres and faces a path it can drive straight along. It keeps its grain and attached implement.
 
 1. The new farm has $500,000, two tractors, a cultivator, drill, combine, auger wagon with its own tractor, semi and starter supplies. The tractors line up facing north on the stubble. Lower both tools and drive straight. The first leaves dark furrows, the second plants wheat. The drill starts using seed when it reaches the furrows. Wheat ripens after 60 seconds of active time. Apply spray and fertilizer to seedlings for one extra bushel each per square.
 2. For a quick solo harvest, open **Farm → Shed → Harvest 660 → Drive**. Lower its header and drive into the gold half. The top bar shows lifetime harvested bushels, and the machine display shows onboard grain. An untreated 6 m by 80 m pass yields 240 bu.
@@ -40,11 +42,20 @@ Use the D-pad and A to navigate menus. Use the keyboard or onscreen keyboard to 
 5. The farm menu is also available remotely. Purchase supplies, fit equipment or try a tractor outside Tractor Sales. Test vehicles cannot work the farm. End the trial in the shed or select another machine. Bought equipment is shared. **Park in shed** moves your current machine to a vacant bay. A bay must be free for delivery.
 6. Buy a rock picker and lower it over stones. Cultivate meadow outside the roads and yards, drill the new furrows and place a **Field sign**. Signs appear 3 m to your right. Placing another nearby renames the existing one.
 
+### Corn, turf, and the new vehicles
+
+- Buy the **Corn planter** under Implements and fit it to a tractor. Lower it over furrows. Corn matures after 75 active seconds. Harvest it with the red **Copper 720 Corn Combine** from the Showroom, transfer it to a wagon or semi, and sell it for $14 per bushel at the grain pit.
+- Buy the **Ag Spray Drone** in the Showroom and drive it from the Shed. It takes off to spraying height when selected. Use the normal drive and steering controls and press the implement button to switch spraying on or off. It uses the farm's spray inventory.
+- Fit **Seed drill · Grass** to use the existing drill with grass seed. Reseed cultivated ground or stubble. Grass grows in 22 active seconds. The **Riding Lawn Mower** cuts grown grass and meadow with its deck engaged. Mowed grass regrows after 45 active seconds.
+- The **Polaris Ranger**, **2020 Ford F-150 Raptor**, and **1948 Ford F-1** are under Showroom. Select **Try** to drive one for free before buying it.
+
 ## Host and saves
 
 One Express 5 and Colyseus 0.18 process owns the farm. The room accepts input and discrete actions, simulates at 30 Hz and sends schema changes. The clock stops when empty or paused. The host writes a temporary file beside `data/farm.json`, flushes it and renames it every 450 active ticks and on leave. Movement, seat sessions, trials and active unloading stop across restarts. Positions, tool choices, crop timers, treatments, harvest, inventory, signs, money and onboard grain persist.
 
 Set `SAVE_PATH` to choose another private JSON file. Stop the host before copying or restoring a save. For a new farm select an unused save path. Only one process should own each save. `HOST` defaults to 127.0.0.1 and `PORT` to 2567. `/health` reports readiness and occupied seats.
+
+Set `FARM_JOIN_CODE` on the Node host to require a shared farm code before either seat can join. On separate screens, both operators choose **Join shared farm** and enter the same code. **Couch co-op** uses one code entry for both seats on one screen. Connected players can find the code in the pause menu. Hosts without a join code still offer **Play solo**.
 
 ### HTTPS on the LAN
 

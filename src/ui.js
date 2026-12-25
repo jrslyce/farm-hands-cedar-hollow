@@ -53,28 +53,33 @@ export const dialog = $('#dialog')
 export const usd = (n) => '$' + n.toLocaleString('en-US')
 const button = (key, text, css = '', extra = '') =>
   '<button class="' + css + '" data-action="' + key + '" ' + extra + '>' + text + '</button>'
-export function modal(name, html, close = 'close') {
+const previews = new Set(['cedar', 'atlas', 'ridge', 'combine', 'wagon', 'semi', 'cultivator', 'drill', 'picker', 'sprayer', 'fertilizer'])
+const grainLabel = (v) => v.corn ? (v.corn === v.grain ? 'corn' : v.corn + ' corn') : 'wheat'
+export function modal(name, html, kind = 'info') {
+  dialog.dataset.menu = kind
   dialog.innerHTML =
     '<header><h2>' +
     name +
     '</h2>' +
-    button(close, icon('x'), 'round', 'aria-label="Close"') +
+    button(kind === 'pause' ? 'pause' : 'close', icon('x'), 'round', 'aria-label="Close"') +
     '</header>' +
+    '<small class="controller-help">D-pad / stick / L–R <span class="controller-select"></span><span class="controller-back"></span></small>' +
     html +
     '<div id="message" role="status"></div>'
   if (!dialog.open) dialog.showModal()
   icons()
 }
 export function guide() {
+  const switchPro = document.body.dataset.controllerLayout === 'switch'
   const rows = [
-    ['Drive / reverse', 'W / S', 'RT / LT'],
+    ['Drive / reverse', 'W / S', switchPro ? 'ZR / ZL' : 'RT / LT'],
     ['Steer', 'A / D', 'Left stick'],
-    ['Lower / lift • dump', 'Space', 'A / Cross'],
-    ['Cycle tools', 'Q', 'X / Square'],
-    ['Chase / high / cab', 'C', 'Y / Triangle'],
-    ['Farm menu', 'E', 'B / Circle'],
-    ['Transfer grain', 'T', 'Right bumper'],
-    ['Pause / resume', 'Esc', 'Menu / Options'],
+    ['Lower / lift • dump', 'Space', switchPro ? 'B' : 'A / Cross'],
+    ['Cycle tools', 'Q', switchPro ? 'Y' : 'X / Square'],
+    ['Chase / high / cab', 'C', switchPro ? 'X' : 'Y / Triangle'],
+    ['Farm menu', 'E', switchPro ? 'A' : 'B / Circle'],
+    ['Transfer grain', 'T', switchPro ? 'R' : 'Right bumper'],
+    ['Pause / resume', 'Esc', switchPro ? '+' : 'Menu / Options'],
   ]
   modal(
     'Field guide',
@@ -82,35 +87,54 @@ export function guide() {
       rows
         .map(([a, k, p]) => '<span>' + a + '</span><span><kbd>' + k + '</kbd></span><span>' + p + '</span>')
         .join('') +
-      '</div><p>Connect controllers to this screen and press a button on each. With one pad in co-op, P1 uses the keyboard and P2 uses the pad. With two, the lower browser index drives P1. Use the D-pad to move through menus and A to choose.</p><h3>Work together</h3><p>Drive north from the starting line. Lower the cultivator on the stubble and follow the dark furrows with the drill. Wheat ripens after 60 seconds of farm time. Spray and fertilizer each add a bushel per planted square.</p><p>To expand, buy a rock picker under Implements. Clear stones and cultivate the open meadow. Use Field signs to name your patch.</p><h3>Make your first sale</h3><p>Open the shed with E, choose Harvest 660, lower the header and drive straight into the golden wheat. Move within 12 m of a wagon or semi and press T. A wagon can also load a semi.</p><p>Switch to the loaded vehicle. Drive to the gold grate east of the field and press Space to tip the grain for $10 per bushel. The minimap always points north.</p>',
+      '</div><p>With one controller in co-op, P1 uses the keyboard and P2 uses the controller. With two, check the assignments in the pause menu. Move through the menus with the D-pad, left stick or shoulder buttons. The bottom face button selects and the right face button goes back.</p><h3>Work together</h3><p>Drive north from the starting line. Lower the cultivator on the stubble and follow the dark furrows with the drill. Wheat ripens after 60 seconds of farm time. Spray and fertilizer each add a bushel per planted square.</p><p>To expand, buy a rock picker under Implements. Clear stones and cultivate the open meadow. Use Field signs to name your patch.</p><h3>Make your first sale</h3><p>Open the shed with E, choose Harvest 660, lower the header and drive straight into the golden wheat. Move within 12 m of a wagon or semi and press T. A wagon can also load a semi.</p><p>Switch to the loaded vehicle. Drive to the gold grate east of the field and press Space to tip the grain for $10 per bushel. The minimap always points north.</p>',
   )
 }
-export function pauseMenu() {
+export function pauseMenu(controllers = [], p2StickThrottle = null, farmCode = '') {
+  const pairing = controllers.length
+    ? '<p class="controller-pairing">P1 · ' +
+      controllers[0] +
+      ' &nbsp; / &nbsp; P2 · ' +
+      controllers[1] +
+      '</p>'
+    : ''
   modal(
     'Farm paused',
-    '<p>All operators are paused. Your crops will wait.</p><div class="pause">' +
-      button('pause', 'Resume', 'gold') +
+    '<p>All operators are paused. Your crops will wait.</p>' +
+      (farmCode ? '<p>Shared farm code <strong class="shared-farm-code"></strong></p>' : '') +
+      pairing +
+      '<div class="pause">' +
+      button('pause', 'Resume', 'gold', 'data-menu-default') +
       button('guide', 'Field guide') +
+      (controllers.length ? button('swap-controllers', 'Swap controllers') : '') +
+      (p2StickThrottle === null
+        ? ''
+        : button('stick-throttle', 'P2 stick throttle · ' + (p2StickThrottle ? 'On' : 'Off'))) +
       button('sound', 'Sound') +
       button('quit', 'Save & exit') +
       '</div>',
     'pause',
   )
+  if (farmCode) dialog.querySelector('.shared-farm-code').textContent = farmCode
 }
 export function farmMenu(player, s, page) {
   const v = player.vehicle
   const tabs = ['Shed', 'Showroom', 'Implements', 'Supplies', 'Field signs']
-  const tab = tabs.map((t) => button('tab:' + t, t, t === page ? 'gold' : '')).join('')
+  const tab = tabs
+    .map((t) => button('tab:' + t, t, t === page ? 'gold' : '', t === page ? 'data-menu-default' : ''))
+    .join('')
   const line = (title, description, items, color, id) =>
     '<div class="row">' +
-    (id ? '<img class="preview" src="/vehicles/' + id + '.webp" alt="">' : '') +
+    (previews.has(id) ? '<img class="preview" src="/vehicles/' + id + '.webp" alt="">' : '') +
     '<div>' +
     (color ? '<span class="colour" style="background:' + color + '"></span>' : '') +
     title +
     '<small>' +
     description +
     '</small></div>' +
+    '<div class="equipment-actions">' +
     items +
+    '</div>' +
     '</div>'
   const own = (n) => (n ? 'P' + n : 'Farm')
   const buy = (id, m) => button('buy:' + id, usd(m.price), 'gold', m.price > s.money ? 'disabled' : '')
@@ -123,12 +147,12 @@ export function farmMenu(player, s, page) {
       const meta =
         own(other.owner) +
         ' · ' +
-        (model.capacity ? other.grain + ' bu' : TOOLS[other.tool].name) +
+        (model.capacity ? other.grain + ' bu' + (other.grain ? ' · ' + grainLabel(other) : '') : TOOLS[other.tool].name) +
         ' · ' +
         Math.round(Math.hypot(v.x - other.x, v.z - other.z)) +
         ' m'
       const canLoad =
-        ((v.model === 'combine' && ['semi', 'wagon'].includes(other.model)) ||
+        ((MODELS[v.model].kind === 'combine' && ['semi', 'wagon'].includes(other.model)) ||
           (v.model === 'wagon' && other.model === 'semi')) &&
         v.grain > 0 &&
         !v.transfer &&
@@ -150,33 +174,36 @@ export function farmMenu(player, s, page) {
     body +=
       '<p>Use Load to choose a nearby receiver. Anyone can drive an available vehicle. Park moves you and your machine to an open bay.</p>'
   } else if (page === 'Showroom') {
+    const category = { tractor: 'Tractor', utility: 'Runabout', mower: 'Cuts grass', drone: 'Sprays crops' }
     for (const [id, m] of Object.entries(MODELS)) {
       body += line(
         m.name,
-        Math.round(m.speed * 3.6) + ' km/h · ' + (m.capacity ? m.capacity + ' bu' : 'Tractor'),
-        (m.kind === 'tractor' ? button('trial:' + id, 'Try') : '') + buy(id, m),
+        Math.round(m.speed * 3.6) + ' km/h · ' + (m.capacity ? m.capacity + ' bu' : category[m.kind]),
+        (['tractor', 'utility'].includes(m.kind) ? button('trial:' + id, 'Try') : '') + buy(id, m),
         m.color,
         id,
       )
     }
-    body += '<p>New equipment arrives in the shed. Try a tractor outside the showroom for free.</p>'
+    body += '<p>New equipment arrives in the shed. Use Try to take a free test drive.</p>'
   } else if (page === 'Implements') {
     const desc = {
       cultivator: 'Break ground and stubble',
       drill: 'Plant wheat in furrows',
+      grassDrill: 'Reseed grass with the existing seed drill',
+      cornPlanter: 'Plant corn in furrows',
       picker: 'Clear rocks on new land',
       fertilizer: 'Increase yield on seedlings',
       sprayer: 'Protect seedlings for extra grain',
       none: 'Detach the current tool',
     }
     for (const [id, m] of Object.entries(TOOLS)) {
-      if (id === 'header') continue
-      const owned = s.tools.has(id) || id === 'none'
+      if (id !== 'grassDrill' && id !== 'none' && !m.price) continue
+      const owned = s.tools.has(id === 'grassDrill' ? 'drill' : id) || id === 'none'
       body += line(
         m.name,
         desc[id],
         !owned
-          ? buy(id, m)
+          ? (id === 'grassDrill' ? '<b>Requires seed drill</b>' : buy(id, m))
           : v.tool === id
             ? '<b>Attached</b>'
             : button(
@@ -186,7 +213,7 @@ export function farmMenu(player, s, page) {
                 MODELS[v.model].kind !== 'tractor' || v.trial ? 'disabled' : '',
               ),
         m.color,
-        id === 'none' ? '' : id,
+        id === 'grassDrill' ? 'drill' : id,
       )
     }
     body += '<p>Both tractors can use unlocked implements. Switch to a tractor to fit one.</p>'
@@ -201,12 +228,17 @@ export function farmMenu(player, s, page) {
     body =
       '<p>Place a sign 3 m to your right, or rename a nearby sign.</p><form class="flex" style="margin-top:16px"><input required maxlength="22" placeholder="Field name" aria-label="Field name"><button class="gold">Place sign</button></form>'
   }
-  modal(
-    'P' + v.seat + ' · Farm',
-    '<div class="money">' + usd(s.money) + ' shared</div><div class="tabs">' + tab + '</div>' + body,
-  )
+  const panel = player.equipment
+  panel.querySelector('h2').textContent = 'P' + v.seat + ' · Farm'
+  panel.querySelector('.money').textContent = usd(s.money) + ' shared'
+  const tabList = panel.querySelector('.tabs')
+  if (tabList.dataset.page !== page) {
+    tabList.innerHTML = tab
+    tabList.dataset.page = page
+  }
+  panel.querySelector('.equipment-content').innerHTML = body
 }
-const colors = { '.': '#718548', R: '#ebe8cf', C: '#653e26', W: '#f8bf47', G: '#a9db4f', S: '#bb9459' }
+const colors = { '.': '#718548', R: '#ebe8cf', C: '#653e26', W: '#f8bf47', G: '#a9db4f', S: '#bb9459', N: '#63ac52', K: '#db9637', g: '#8eac58', T: '#589447', M: '#7fa452' }
 export function createMap() {
   const image = document.createElement('canvas')
   image.width = image.height = 110
@@ -287,10 +319,10 @@ export function hud(index) {
       'farm',
       icon('warehouse') + '<span>Farm &nbsp; <kbd>E</kbd></span>',
       'bar',
-      'aria-label="Farm menu"',
+      'aria-label="Farm menu" aria-expanded="false" aria-controls="equipment-' + index + '"',
     ) +
     button('pause', icon('pause'), 'round', 'aria-label="Pause"') +
-    '</div><div class="notice"></div><canvas width="308" height="308" class="map"></canvas><div class="dash"><div class="speed"><strong>0</strong> km/h</div><div><strong class="model"></strong><div class="tool"></div></div></div><div class="tips"></div><div class="touch steering">' +
+    '</div><div class="notice"></div><canvas width="308" height="308" class="map"></canvas><div class="dash"><div class="speed"><strong>0</strong> km/h</div><div><strong class="model"></strong><div class="tool"></div><small class="controller-name" hidden></small><small class="throttle-hint" hidden></small></div></div><div class="tips"></div><div class="touch steering">' +
     touch('left', 'arrow-left') +
     touch('right', 'arrow-right') +
     '</div><div class="touch drive">' +
@@ -301,7 +333,18 @@ export function hud(index) {
     button('cycle', icon('refresh-cw')) +
     button('camera', icon('camera')) +
     button('transfer', icon('truck')) +
-    '</div>'
+    '</div><section class="equipment-panel" id="equipment-' +
+    index +
+    '" aria-labelledby="equipment-heading-' +
+    index +
+    '" hidden>' +
+    '<header><div><h2 id="equipment-heading-' +
+    index +
+    '"></h2><div class="money"></div></div>' +
+    button('close-equipment', icon('x'), 'round', 'aria-label="Close equipment menu"') +
+    '</header><small class="controller-help">D-pad / stick / L–R <span class="controller-select"></span><span class="controller-back"></span></small>' +
+    button('recover', 'Recover Vehicle', 'recover-vehicle') +
+    '<div class="tabs"></div><div class="equipment-content"></div><div class="equipment-message" role="status"></div></section>'
   $('#screens').append(div)
   return div
 }
@@ -318,9 +361,24 @@ export function updateHud(p, s, image) {
   set('.total', s.harvest + ' bu')
   set('.speed strong', Math.round(v.speed * 3.6) + '')
   set('.model', v.trial ? 'Trial · ' + m.name : m.name)
-  const supply = { drill: 'seed', sprayer: 'spray', fertilizer: 'fertilizer' }[v.tool]
+  const controller = div.querySelector('.controller-name')
+  controller.hidden = !p.controllerName
+  if (p.controllerName) set('.controller-name', p.controllerName)
+  const throttleHint = div.querySelector('.throttle-hint')
+  throttleHint.hidden = !p.controllerName
+  if (p.controllerName) {
+    set(
+      '.throttle-hint',
+      p.stickThrottle
+        ? 'Stick up / down to drive'
+        : p.switchPro
+          ? 'ZR drive · ZL reverse'
+          : 'RT drive · LT reverse',
+    )
+  }
+  const supply = { drill: 'seed', grassDrill: 'grassSeed', cornPlanter: 'cornSeed', sprayer: 'spray', droneSpray: 'spray', fertilizer: 'fertilizer' }[v.tool]
   const tool = TOOLS[v.tool].name + (v.tool === 'none' ? '' : v.down ? ' ↓' : ' ↑')
-  const level = m.capacity ? v.grain + ' / ' + m.capacity + ' bu' : supply ? s[supply] + ' left' : ''
+  const level = m.capacity ? v.grain + ' / ' + m.capacity + ' bu' + (v.grain ? ' · ' + grainLabel(v) : '') : supply ? s[supply] + ' left' : ''
   const dist = Math.round(Math.hypot(v.x - PIT.x, v.z - PIT.z))
   set(
     '.tool',
@@ -328,7 +386,7 @@ export function updateHud(p, s, image) {
       ? 'Tipping…'
       : v.transfer
         ? 'Transferring…'
-        : (m.kind === 'wagon' || m.kind === 'semi' ? '' : tool + ' ') +
+        : (['wagon', 'semi', 'utility'].includes(m.kind) ? '' : tool + ' ') +
           level +
           (m.capacity && m.kind !== 'combine' && v.grain ? ' · Pit ' + dist + ' m' : ''),
   )
@@ -336,7 +394,7 @@ export function updateHud(p, s, image) {
   p.near =
     Math.hypot(v.x - 52, v.z + 56) < 19 ? 'Showroom' : Math.hypot(v.x - 79, v.z + 56) < 18 ? 'Supplies' : null
   const farm = div.querySelector('[data-action=farm] span')
-  const label = (p.near || 'Farm') + ' &nbsp; <kbd>' + (pad ? 'B' : 'E') + '</kbd>'
+  const label = (p.near || 'Farm') + ' &nbsp; <kbd>' + (pad ? (p.switchPro ? 'A' : 'B') : 'E') + '</kbd>'
   if (p.label !== label) {
     farm.innerHTML = label
     p.label = label
@@ -344,12 +402,14 @@ export function updateHud(p, s, image) {
 
   const key = (a, b) => '<kbd>' + (pad ? b : a) + '</kbd> '
   const haul = ['semi', 'wagon'].includes(m.kind)
+  const action = haul ? 'Dump' : m.kind === 'drone' ? 'Spray' : m.kind === 'mower' ? 'Mow' : v.down ? 'Raise' : 'Lower'
   const tips = v.trial
     ? button('return', 'End trial')
-    : key('Space', 'A') +
-      (haul ? 'Dump' : v.down ? 'Raise' : 'Lower') +
-      (m.kind === 'tractor' ? key('Q', 'X') + 'Tool' : m.kind === 'semi' ? '' : key('T', 'RB') + 'Transfer') +
-      key('C', 'Y') +
+    : (m.kind === 'utility' ? '' : key('Space', p.switchPro ? 'B' : 'A') + action) +
+      (m.kind === 'tractor'
+        ? key('Q', p.switchPro ? 'Y' : 'X') + 'Tool'
+        : ['combine', 'wagon'].includes(m.kind) ? key('T', p.switchPro ? 'R' : 'RB') + 'Transfer' : '') +
+      key('C', p.switchPro ? 'X' : 'Y') +
       'Camera'
   if (p.tips !== tips) {
     div.querySelector('.tips').innerHTML = tips

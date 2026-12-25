@@ -17,8 +17,12 @@
           <div class="place">Cedar Hollow</div>
         </div>
         <div class="options">
+          <label class="farm-access" hidden>
+            Shared farm code
+            <input id="farm-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" />
+          </label>
           <button data-action="solo" class="choice gold">
-            <i data-lucide="user-round"></i>Play solo<i data-lucide="chevron-right"></i>
+            <i data-lucide="user-round"></i><span id="solo-label">Play solo</span><i data-lucide="chevron-right"></i>
           </button>
           <button data-action="coop" class="choice">
             <i data-lucide="users-round"></i>Couch co-op<i data-lucide="chevron-right"></i>
@@ -27,7 +31,13 @@
         </div>
         <div id="status" role="status"></div>
       </section>
-      <footer><span id="pads"></span><button class="plain" data-action="credits">Credits</button></footer>
+      <footer>
+        <div class="controller-status">
+          <span id="pads"></span>
+          <small class="controller-help"> D-pad / stick / L–R <span class="controller-select"></span> </small>
+        </div>
+        <button class="plain" data-action="credits">Credits</button>
+      </footer>
     </main>
     <div id="screens" hidden></div>
     <nav id="utilities">

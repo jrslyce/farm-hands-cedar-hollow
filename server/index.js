@@ -3,7 +3,7 @@ import path from 'node:path'
 import http from 'node:http'
 import https from 'node:https'
 import express from 'express'
-import { Room, Server, matchMaker } from 'colyseus'
+import { ErrorCode, Room, Server, ServerError, matchMaker } from 'colyseus'
 import { WebSocketTransport } from '@colyseus/ws-transport'
 import { TICK_RATE } from '../shared.js'
 import { Farm } from './farm.js'
@@ -17,7 +17,9 @@ const {
   BACKUP_URL,
   BACKUP_TOKEN,
   SAVE_PATH = defaultSave,
+  FARM_JOIN_CODE = '',
 } = process.env
+const joinCode = FARM_JOIN_CODE.trim().toLowerCase()
 if (!!TLS_KEY !== !!TLS_CERT) throw new Error('Set both TLS_KEY and TLS_CERT for HTTPS.')
 const file = path.resolve(SAVE_PATH)
 if (['dist', 'public'].some((dir) => file.startsWith(path.resolve(dir) + path.sep))) {
@@ -38,6 +40,13 @@ function save() {
 }
 
 class FarmRoom extends Room {
+  static async onAuth(_token, options) {
+    if (joinCode && (typeof options?.code !== 'string' || options.code.trim().toLowerCase() !== joinCode)) {
+      throw new ServerError(ErrorCode.AUTH_FAILED, 'Incorrect farm code.')
+    }
+    return true
+  }
+
   onCreate() {
     this.state = farm.state
     this.autoDispose = false
@@ -70,6 +79,7 @@ const game = new Server({
   express(app) {
     app.disable('x-powered-by')
     app.get('/health', (_req, res) => res.json({ ready: true, seats: farm.operators.size }))
+    app.get('/api/join-settings', (_req, res) => res.set('Cache-Control', 'no-store').json({ requiresCode: !!joinCode }))
     app.use(express.static('dist'))
   },
 })

@@ -6,6 +6,7 @@ import { MODELS } from '../shared.js'
 
 export async function createScene() {
   const small = matchMedia('(pointer:coarse)').matches
+  const profile = import.meta.env.DEV || new URLSearchParams(location.search).has('profile')
   const renderer = new T.WebGLRenderer({ antialias: !small, powerPreference: 'high-performance' })
   const canvas = renderer.domElement
   document.body.prepend(canvas)
@@ -20,7 +21,7 @@ export async function createScene() {
   scene.fog = new T.Fog(0xd3e0e4, 75, 370)
   const sun = new T.DirectionalLight(0xffedcb, 2.5)
   sun.castShadow = true
-  sun.shadow.mapSize.setScalar(small ? 1024 : 2048)
+  sun.shadow.mapSize.setScalar(small ? 1024 : 1536)
   sun.shadow.normalBias = 0.04
   sun.shadow.bias = -0.0003
   Object.assign(sun.shadow.camera, { near: 0.5, far: 220 })
@@ -35,24 +36,37 @@ export async function createScene() {
     storage = new Map()
   const tmp = new T.Vector3(),
     goal = new T.Vector3()
-  let ratio = Math.min(devicePixelRatio, small ? 1 : 1.25),
-    acc = 0,
-    frames = 0
+  let seats = 1
+  let resolutionScale = 1
+  let acc = 0
+  let frames = 0
+  let slowFrames = 0
+  let shadowMovingUntil = -Infinity
+  let lastShadowPass = -Infinity
+  let lastShadowKey = ''
+  function pixels() {
+    const budget = seats === 2 ? 1_600_000 : 2_050_000
+    return Math.min(window.devicePixelRatio, small ? 1 : 1.25, Math.sqrt(budget / (innerWidth * innerHeight)))
+  }
   function resize() {
-    renderer.setPixelRatio(ratio)
+    renderer.setPixelRatio(pixels() * resolutionScale)
     renderer.setSize(innerWidth, innerHeight, false)
   }
   window.addEventListener('resize', resize)
   resize()
   function render(s, players, dt, wallTime) {
-    if (canvas.hidden) {
+    if (canvas.hidden || seats !== players.length) {
       canvas.hidden = false
+      seats = players.length
+      acc = frames = slowFrames = 0
+      resolutionScale = 1
+      lastShadowKey = ''
       resize()
     }
     renderer.info.reset()
     world.update(dt, s)
-    const locals = players.map((p) => p.vehicle)
-    field(s, locals)
+    field.update(s)
+    let shadowKey = ''
     for (const [id, mesh] of fleet)
       if (!s.vehicles.has(id) || s.vehicles.get(id).tool !== mesh.tool) {
         mesh.dispose()
@@ -75,6 +89,8 @@ export async function createScene() {
       obj.position.lerp(tmp.set(v.x, 0, v.z), blend)
       obj.rotation.y += (v.yaw - obj.rotation.y) * blend
       mesh.update(dt, v, s.vehicles)
+      // A stationary silhouette does not need another depth pass.
+      shadowKey += `${id}:${v.tool}:${v.down}:${v.dump}:${v.transfer}:${Math.round(obj.position.x * 20)},${Math.round(obj.position.z * 20)},${Math.round(obj.rotation.y * 60)}|`
     }
     // Use real implement meshes in the back of free shed bays.
     const equipment = [...s.vehicles.values()]
@@ -96,17 +112,28 @@ export async function createScene() {
         storage.set(id, { mesh, tool })
       }
       const { tool } = storage.get(id)
-      tool.visible = bays.length > 0 && !equipment.some((v) => v.tool === id)
+      tool.visible = bays.length > 0 && !equipment.some((v) => v.tool === id || (id === 'drill' && v.tool === 'grassDrill'))
       if (tool.visible) tool.position.set(bays.shift(), 0.06, -58)
     }
-    const a = locals[0],
-      b = locals.at(-1)
-    const radius = 22 + Math.hypot(a.x - b.x, a.z - b.z) * 0.52
-    Object.assign(sun.shadow.camera, { left: -radius, right: radius, bottom: -radius, top: radius })
-    sun.shadow.camera.updateProjectionMatrix()
-    sun.target.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2)
-    sun.position.copy(sun.target.position).add(tmp.set(-60, 75, 35))
-    renderer.shadowMap.needsUpdate = true
+    const a = players[0].vehicle
+    const b = players.at(-1).vehicle
+    shadowKey += players.map((p) => `${p.vehicle.id}:${p.camera}`).join(',')
+    const now = performance.now()
+    // Leave the last depth pass in use across both views. Refresh while working
+    // and let the final tool movement settle after stopping.
+    if (shadowKey !== lastShadowKey) {
+      lastShadowKey = shadowKey
+      shadowMovingUntil = now + 650
+    }
+    if (now < shadowMovingUntil && now - lastShadowPass >= 32) {
+      lastShadowPass = now
+      const radius = 22 + Math.hypot(a.x - b.x, a.z - b.z) * 0.52
+      Object.assign(sun.shadow.camera, { left: -radius, right: radius, bottom: -radius, top: radius })
+      sun.shadow.camera.updateProjectionMatrix()
+      sun.target.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2)
+      sun.position.copy(sun.target.position).add(tmp.set(-60, 75, 35))
+      renderer.shadowMap.needsUpdate = true
+    }
     renderer.setScissorTest(true)
     const w = innerWidth / players.length,
       h = innerHeight
@@ -115,6 +142,7 @@ export async function createScene() {
         { root, cab } = fleet.get(v.id),
         cam = cameras[i]
       const long = v.model === 'semi' || v.model === 'wagon'
+      const kind = MODELS[v.model].kind
       const zoom = Math.min(1.65, Math.max(1, 1.06 / (w / h)))
       cam.aspect = w / h
       cam.fov = p.camera === 2 ? 76 : p.camera === 1 ? 53 : 54
@@ -124,13 +152,14 @@ export async function createScene() {
         cam.rotation.set(-0.25, root.rotation.y, 0, 'YXZ')
       } else {
         const high = p.camera === 1
-        const z = high ? 15 : long ? 18 : v.model === 'combine' ? 12 : 10
+        const z = high ? 15 : long ? 18 : kind === 'combine' ? 12 : kind === 'mower' ? 6.3 : 10
+        const y = high ? 25 : kind === 'drone' ? 10 : long ? 7 : kind === 'mower' ? 3.25 : 4.6
         cam.position
-          .set(0, (high ? 25 : long ? 7 : 4.6) * zoom, z * zoom)
+          .set(0, y * zoom, z * zoom)
           .applyQuaternion(root.quaternion)
           .add(root.position)
         goal
-          .set(0, high ? 0 : 1.36, high ? 0 : long ? 1 : -0.7)
+          .set(0, high ? 0 : kind === 'drone' ? 2.9 : 1.36, high ? 0 : long ? 1 : -0.7)
           .applyQuaternion(root.quaternion)
           .add(root.position)
         cam.lookAt(goal)
@@ -138,18 +167,20 @@ export async function createScene() {
       renderer.setViewport(i * w, 0, w, h)
       renderer.setScissor(i * w, 0, w, h)
       world.frame?.(cam, v)
+      field.frame(cam, v, p.camera === 1)
       renderer.render(scene, cam)
     })
-    if (dt) {
-      acc += Math.min(wallTime, 0.25)
+    if (dt && wallTime < 0.5) {
+      acc += wallTime
       frames++
+      if (wallTime > 0.024) slowFrames++
     }
-    if (acc >= 3) {
-      if (frames / acc < 32 && ratio > 0.72) {
-        ratio = Math.max(0.72, ratio - 0.18)
+    if (acc >= 2) {
+      if (slowFrames / frames > 0.16 && resolutionScale > 0.7) {
+        resolutionScale = Math.max(0.7, resolutionScale * 0.88)
         resize()
       }
-      if (import.meta.env.DEV || location.search.includes('profile'))
+      if (profile)
         console.info(
           'Render',
           Math.round(frames / acc),
@@ -158,10 +189,12 @@ export async function createScene() {
           'calls',
           renderer.info.render.triangles,
           'triangles',
-          ratio,
+          renderer.getPixelRatio().toFixed(2),
           'pixel ratio',
+          renderer.info.memory.textures,
+          'textures',
         )
-      frames = acc = 0
+      frames = acc = slowFrames = 0
     }
   }
   return { render, hide: () => (canvas.hidden = true) }

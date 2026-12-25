@@ -24,6 +24,7 @@ export default defineConfig({
       TLS_CERT: '',
       BACKUP_URL: '',
       BACKUP_TOKEN: '',
+      FARM_JOIN_CODE: '',
     },
   },
 })

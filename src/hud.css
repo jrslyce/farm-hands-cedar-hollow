@@ -91,6 +91,11 @@
 .tool {
   margin-top: 4px;
 }
+.controller-name,
+.throttle-hint {
+  font-size: 11px;
+  color: #cfdbc8;
+}
 .map {
   width: clamp(120px, 12vw, 178px);
   height: auto;
@@ -354,5 +359,147 @@
   .split .notice {
     top: 216px;
     font-size: 12px;
+  }
+}
+
+.equipment-panel {
+  position: absolute;
+  z-index: 4;
+  pointer-events: auto;
+  inset-inline: var(--space);
+  top: calc(var(--space) + 54px);
+  max-width: 570px;
+  max-height: calc(100% - 2 * var(--space) - 54px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  background: #172c22;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(10px, 3cqw, 20px);
+  box-shadow: 0 12px 32px #0007;
+}
+.equipment-panel h2 {
+  font-size: clamp(21px, 5cqw, 30px);
+  line-height: 1;
+}
+.equipment-panel .money {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.equipment-panel .round {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+.equipment-panel .recover-vehicle {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 6px 8px;
+}
+.equipment-panel .tabs {
+  margin: 11px 0 5px;
+}
+.equipment-panel .tabs button {
+  white-space: nowrap;
+  padding: 6px 8px;
+  font-size: 0.96rem;
+}
+.equipment-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  padding: 4px;
+}
+.equipment-panel .row {
+  gap: 7px;
+  padding: 7px 0;
+}
+.equipment-panel .preview {
+  width: 18%;
+  max-width: 76px;
+  height: 43px;
+  flex-shrink: 0;
+}
+.equipment-panel .equipment-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 52%;
+}
+.equipment-panel .row button {
+  white-space: nowrap;
+  padding: 7px 8px;
+}
+.equipment-panel .controller-help {
+  display: none;
+}
+body .equipment-panel .controller-help {
+  display: none;
+}
+body .equipment-panel[data-controller-layout] .controller-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.equipment-panel[data-controller-layout='standard'] .controller-select::before {
+  content: 'A / Cross Select';
+}
+.equipment-panel[data-controller-layout='standard'] .controller-back::before {
+  content: 'B / Circle Back';
+}
+.equipment-panel[data-controller-layout='switch'] .controller-select::before {
+  content: 'B Select';
+}
+.equipment-panel[data-controller-layout='switch'] .controller-back::before {
+  content: 'A Back';
+}
+.equipment-panel [data-menu-choice] {
+  outline: 2px solid #fff3c6;
+  outline-offset: 1px;
+}
+.equipment-message {
+  color: var(--gold);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.equipment-message:empty {
+  display: none;
+}
+@container (max-width: 300px) {
+  .equipment-panel {
+    inset-inline: 4px;
+    padding: 8px;
+  }
+  .equipment-panel .preview,
+  .equipment-panel .colour {
+    display: none;
+  }
+  .equipment-panel .tabs {
+    gap: 4px;
+  }
+  .equipment-panel .tabs button {
+    padding: 4px 5px;
+  }
+  .equipment-panel .row,
+  .equipment-panel .row button {
+    font-size: 11px;
+  }
+  .equipment-panel .equipment-content form {
+    flex-wrap: wrap;
+  }
+  .equipment-panel .equipment-content input {
+    max-width: 100%;
+  }
+}
+@media (pointer: coarse) {
+  .equipment-panel .recover-vehicle,
+  .equipment-panel .tabs button,
+  .equipment-panel .row button {
+    min-height: 36px;
   }
 }

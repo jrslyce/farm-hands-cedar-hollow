@@ -66,6 +66,39 @@ button:focus-visible {
   outline-offset: 3px;
   outline: 3px solid #fff;
 }
+body[data-menu-input='controller'] :is(#title, #utilities, dialog) :is(button, a, input):focus {
+  outline: 3px solid #fff3c6;
+  outline-offset: 3px;
+}
+.controller-help {
+  display: none;
+}
+body[data-controller-layout] .controller-help {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4em 0.9em;
+}
+.controller-help span {
+  display: inline;
+  font: inherit;
+}
+.controller-select::before {
+  content: 'A / Cross Select';
+}
+.controller-back::before {
+  content: 'B / Circle Back';
+}
+[data-controller-layout='switch'] .controller-select::before {
+  content: 'B Select';
+}
+[data-controller-layout='switch'] .controller-back::before {
+  content: 'A Back';
+}
+footer .controller-help {
+  color: #fff8e6;
+  text-shadow: 0 1px 4px #000;
+}
 button:active {
   transform: scale(0.965);
 }
@@ -143,6 +176,17 @@ h1 {
   max-width: 370px;
   margin: auto;
   display: grid;
+}
+.farm-access {
+  display: grid;
+  gap: 0.35rem;
+  text-align: left;
+  font-size: 0.85rem;
+  text-shadow: 0 1px 4px #000;
+}
+.farm-access input {
+  min-width: 0;
+  width: 100%;
 }
 .choice,
 .plain,

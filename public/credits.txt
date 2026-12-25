@@ -5,7 +5,7 @@ All external scene models and surface images use [CC0 1.0](https://creativecommo
 | Asset | Author and source | Local adaptation |
 | --- | --- | --- |
 | Wheat | tevy · [Wheat Field Patch](https://tevy.dev/models/wheat-patch) · CC0 1.0 | Original v1 LOD1 and LOD2 GLBs in public/wheat.glb and public/wheat-far.glb. Instanced at half horizontal scale to fit 2 m plots, retaining the original plant height. |
-| Soil | Rob Tuytel and Rico Cilliers · [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) · CC0 1.0 | 1K diffuse and OpenGL normals in public/soil-diff.jpg and public/soil-nor_gl.jpg. Darkened and applied to ridged furrows and flat straw beds. |
+| Soil | Rob Tuytel and Rico Cilliers · [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) · CC0 1.0 | Diffuse and OpenGL normal textures resized to 512 × 512 and encoded as mipmapped KTX2 (public/soil.ktx2 and public/soil-normal.ktx2). The diffuse is also the base for a hand-built straw overlay baked into public/stubble.ktx2. |
 
 The title illustration was generated for this game with OpenAI ImageGen and exported as JPEG. The barn emblem, crop stages other than ripe wheat, rocks, sign boards, interface and synthesized engine and button sounds were created for Cedar Hollow. Equipment thumbnails are local transparent WebP renders of the adapted models.
 
@@ -29,6 +29,8 @@ The sprayer, fertilizer spreader, stone picker, seated operator and additional c
 
 The local Basis Universal transcoder in `public/vehicles/basis/` is by [Binomial LLC and contributors](https://github.com/BinomialLLC/basis_universal), distributed by Three.js under the [Apache 2.0 license](public/vehicles/basis/LICENSE). It decodes the embedded KTX2 textures in the browser.
 
+The pickups, side-by-side, mower, drone, corn planter, and corn head use original Cedar Hollow meshes. The Copper 720 also reuses tevy's CC0 combine body with a red finish and a replacement corn head. The grass drill uses the credited seed drill mesh. No manufacturer artwork or model files are bundled. Vehicle reference sources are [Ford's 2020 Raptor specifications](https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2020/f150/2020-Ford-F-150-Raptor-tech-specs.pdf), [Ford's truck history](https://www.youtube.com/watch?v=L9u80UqwZZE), and the [Polaris Ranger specifications](https://publications.polaris.com/owner/owners-manuals/9942099/0001011710.xml/%24/0001021560).
+
 
 # Cedar Hollow landscape credits
 
@@ -40,12 +42,12 @@ The game serves these files from `public/world/`. Every downloaded landscape ass
 | `windmill.glb` | tevy · [Tower Windmill](https://tevy.dev/models/windmill) | v2 LOD1. Scaled to 1.1 and rotated, with the sail assembly animated during play. |
 | `hay-barn.glb` | tevy · [Old Hay Barn](https://tevy.dev/models/hay-barn) | v2 LOD1. Rotated and scaled to 1.25 for the western pasture. |
 | `silos.glb` | tevy · [Grain Silo Set](https://tevy.dev/models/grain-silos) | v2 LOD1. Rotated 90 degrees and scaled to 1.2. Added separate receiving sign, unloading pad and steel grate. |
-| `sugar-maple.webp` | tevy · [Sugar Maple](https://tevy.dev/models/sugar-maple) | v1 LOD0, summer leaves. Orthographic daylight render with alpha. |
-| `norway-spruce.webp` | tevy · [Norway Spruce](https://tevy.dev/models/norway-spruce) | v1 LOD0. Orthographic daylight render with alpha. |
-| `european-beech.webp` | tevy · [European Beech](https://tevy.dev/models/european-beech) | v1 LOD0. Orthographic daylight render with alpha. |
+| `sugar-maple.ktx2` | tevy · [Sugar Maple](https://tevy.dev/models/sugar-maple) | v1 LOD0, summer leaves. Orthographic daylight render with alpha, resized to 512 × 512 and encoded as mipmapped KTX2. |
+| `norway-spruce.ktx2` | tevy · [Norway Spruce](https://tevy.dev/models/norway-spruce) | v1 LOD0. Orthographic daylight render with alpha, resized to 512 × 512 and encoded as mipmapped KTX2. |
+| `european-beech.ktx2` | tevy · [European Beech](https://tevy.dev/models/european-beech) | v1 LOD0. Orthographic daylight render with alpha, resized to 512 × 512 and encoded as mipmapped KTX2. |
 | `sky.webp` | Greg Zaal and Jarod Guest · [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Original 2K Radiance HDR panorama tone mapped with Three.js ACES, compressed as WebP, and rotated to match daylight. |
-| `grass.webp` | Amal Kumar · [Sparse Grass](https://polyhaven.com/a/sparse_grass) | 1K diffuse map transcoded from JPEG. Tiled with a meadow color gradient. |
-| `road.webp` | Amal Kumar · [Gravel Road](https://polyhaven.com/a/gravel_road) | 1K diffuse map transcoded from JPEG. Tiled with local tint, ruts and irregular edges. |
+| `grass.ktx2` | Amal Kumar · [Sparse Grass](https://polyhaven.com/a/sparse_grass) | Diffuse map resized to 512 × 512 and encoded as mipmapped KTX2. Tiled with a meadow color gradient. |
+| `road.ktx2` | Amal Kumar · [Gravel Road](https://polyhaven.com/a/gravel_road) | Diffuse map resized to 512 × 512 and encoded as mipmapped KTX2. Tiled with local tint, ruts and irregular edges. |
 
 [Poly Haven license](https://polyhaven.com/license) · [tevy usage and licensing](https://tevy.dev/docs)
 

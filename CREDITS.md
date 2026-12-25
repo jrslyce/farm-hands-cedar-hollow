@@ -5,7 +5,7 @@ All external scene models and surface images use [CC0 1.0](https://creativecommo
 | Asset | Author and source | Local adaptation |
 | --- | --- | --- |
 | Wheat | tevy · [Wheat Field Patch](https://tevy.dev/models/wheat-patch) · CC0 1.0 | Original v1 LOD1 and LOD2 GLBs in public/wheat.glb and public/wheat-far.glb. Instanced at half horizontal scale to fit 2 m plots, retaining the original plant height. |
-| Soil | Rob Tuytel and Rico Cilliers · [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) · CC0 1.0 | 1K diffuse and OpenGL normals in public/soil-diff.jpg and public/soil-nor_gl.jpg. Darkened and applied to ridged furrows and flat straw beds. |
+| Soil | Rob Tuytel and Rico Cilliers · [Dry Mud Field 001](https://polyhaven.com/a/dry_mud_field_001) · CC0 1.0 | Diffuse and OpenGL normal textures resized to 512 × 512 and encoded as mipmapped KTX2 (public/soil.ktx2 and public/soil-normal.ktx2). The diffuse is also the base for a hand-built straw overlay baked into public/stubble.ktx2. |
 
 The title illustration was generated for this game with OpenAI ImageGen and exported as JPEG. The barn emblem, crop stages other than ripe wheat, rocks, sign boards, interface and synthesized engine and button sounds were created for Cedar Hollow. Equipment thumbnails are local transparent WebP renders of the adapted models.
 

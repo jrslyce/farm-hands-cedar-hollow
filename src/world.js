@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { vehicleLoader } from './vehicles.js'
-import { HALF, PIT, PIT_RADIUS, TILE_SIZE, reserved } from '../shared.js'
+import { farmTextureLoader, vehicleLoader } from './vehicles.js'
+import { BUILDINGS, FARM_FENCE, GRANARY, HALF, PIT, PIT_RADIUS, TILE_SIZE, reserved } from '../shared.js'
 
 const { sin, cos, PI } = Math
 const gray = '#b8b8ad',
@@ -23,9 +23,9 @@ function elevation(x, z) {
 function terrain(scene, grass, road, rand) {
   for (const tex of [grass, road]) {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping
-    tex.anisotropy = 4
+    tex.anisotropy = 2
   }
-  const geo = new THREE.PlaneGeometry(840, 840, 170, 170).rotateX(-PI / 2)
+  const geo = new THREE.PlaneGeometry(840, 840, 120, 120).rotateX(-PI / 2)
   const p = geo.attributes.position
   const palette = []
   for (let i = 0; i < p.count; i++) {
@@ -83,7 +83,7 @@ function terrain(scene, grass, road, rand) {
 // One patch covers the ground immediately around each operator. A single
 // instanced draw suffices, and changes to worked ground remove the tufts.
 function meadow(scene, rand) {
-  const radius = 10
+  const radius = 8
   const vertices = [],
     colors = []
   const base = new THREE.Color('#404524')
@@ -159,7 +159,7 @@ function meadow(scene, rand) {
     for (let row = cz - radius; row <= cz + radius; row++) {
       patch.rows.push(field[row])
       for (let col = cx - radius; col <= cx + radius; col++) {
-        if (field[row]?.[col] !== '.') continue
+        if (!['.', 'T'].includes(field[row]?.[col])) continue
         const x = (col + 0.5) * TILE_SIZE - HALF,
           z = (row + 0.5) * TILE_SIZE - HALF
         if (reserved(x, z)) continue
@@ -282,7 +282,7 @@ function construction(scene, cutaway) {
     ctx.fillText(text, 512, 94, 962)
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
-    tex.anisotropy = 4
+    tex.anisotropy = 2
     const panel = new THREE.Mesh(
       new THREE.PlaneGeometry(width, (width * 132) / 1024),
       new THREE.MeshStandardMaterial({ map: tex }),
@@ -291,7 +291,7 @@ function construction(scene, cutaway) {
     panel.rotation.y = rotation
     group.add(panel)
   }
-  function hall(x, z, width, depth, height, color, lettering, open = false) {
+  function hall({ x, z, width, depth }, height, color, lettering, open = false) {
     group = new THREE.Group()
     scene.add(group)
     const front = z + depth / 2
@@ -369,7 +369,7 @@ function construction(scene, cutaway) {
       }
       board(x, 3.17, front + 0.13, 2.52, 0.14, 0.14, dark)
       board(x, 0.075, front + 0.57, 3, 0.14, 1.12, gray)
-      if (x === 79) {
+      if (x === BUILDINGS.supply.x) {
         // Slatted pallets of bagged seed and palletized fertilizer.
         for (let side of [-1, 1]) {
           const center = x + side * 5
@@ -398,20 +398,20 @@ function construction(scene, cutaway) {
     } else cutaway(group, x, z, width, depth, 0, ridge)
   }
 
-  hall(-56, -52, 40, 18, 7.5, red, 'MACHINERY SHED', true)
-  hall(52, -56, 22, 14, 6.4, '#234635', 'TRACTOR SALES')
-  hall(79, -56, 18, 14, 5.7, '#9e3b24', 'FARM SUPPLY')
+  hall(BUILDINGS.shed, 7.5, red, 'MACHINERY SHED', true)
+  hall(BUILDINGS.showroom, 6.4, '#234635', 'TRACTOR SALES')
+  hall(BUILDINGS.supply, 5.7, '#9e3b24', 'FARM SUPPLY')
   group = scene
   // The boundary follows the outer edge of the simulation, just past the
   // last workable cells. The fence doubles as a low visual stop indicator.
   for (let side of [-1, 1]) {
     for (const row of [-1, 1]) {
       const fence = (u, y, w, h, d, color) => {
-        if (row > 0) board(u, y, side * 111, w, h, d, color, 0, 0, 'fence')
-        else board(side * 111, y, u, d, h, w, color, 0, 0, 'fence')
+        if (row > 0) board(u, y, side * FARM_FENCE, w, h, d, color, 0, 0, 'fence')
+        else board(side * FARM_FENCE, y, u, d, h, w, color, 0, 0, 'fence')
       }
-      for (let u = -111; u < 111; u += 3) fence(u, 0.78, 0.17, 1.56, 0.17, '#7e6549')
-      for (let h of [0.53, 1.22]) fence(0, h, 222, 0.16, 0.08, '#ad9070')
+      for (let u = -FARM_FENCE; u < FARM_FENCE; u += 3) fence(u, 0.78, 0.17, 1.56, 0.17, '#7e6549')
+      for (let h of [0.53, 1.22]) fence(0, h, 2 * FARM_FENCE, 0.16, 0.08, '#ad9070')
     }
   }
   const { x, z } = PIT
@@ -434,7 +434,7 @@ function construction(scene, cutaway) {
   board(69.5, 5.4, 0, 0.24, 1.6, 11, dark)
   sign('GRAIN  •  RECEIVING', 69.37, 5.4, 0, 10.5, '#294e3d', -PI / 2)
   build()
-  cutaway(group, 75, 0, 12, 26, 0, 17)
+  cutaway(group, 70.2, 0, 2, 11, 4.55, 6.25)
 }
 
 // The barn's panels use only solid colors. Flatten those into one vertex
@@ -456,10 +456,11 @@ function barnMesh(model) {
 
 export async function makeWorld(scene, renderer) {
   const loader = vehicleLoader(renderer)
-  const textures = new THREE.TextureLoader()
+  const textures = farmTextureLoader(renderer)
   const [sky, grass, road, maple, spruce, beech, barn, mill, bin, stable] = await Promise.all([
-    ...['sky', 'grass', 'road', 'sugar-maple', 'norway-spruce', 'european-beech'].map(async (name) => {
-      const tex = await textures.loadAsync('/world/' + name + '.webp')
+    new THREE.TextureLoader().loadAsync('/world/sky.webp'),
+    ...['grass', 'road', 'sugar-maple', 'norway-spruce', 'european-beech'].map(async (name) => {
+      const tex = await textures.loadAsync('/world/' + name + '.ktx2')
       tex.colorSpace = THREE.SRGBColorSpace
       return tex
     }),
@@ -467,6 +468,7 @@ export async function makeWorld(scene, renderer) {
       async (name) => (await loader.loadAsync('/world/' + name + '.glb')).scene,
     ),
   ])
+  sky.colorSpace = THREE.SRGBColorSpace
   sky.mapping = THREE.EquirectangularReflectionMapping
   scene.background = sky
   scene.backgroundIntensity = 1.21
@@ -486,9 +488,22 @@ export async function makeWorld(scene, renderer) {
   // driving out of a shed with the chase camera still behind its rear wall.
   const blockers = new Map()
   function cutaway(object, x, z, width, depth, low, high) {
-    if (!blockers.has(object)) blockers.set(object, [])
+    if (!blockers.has(object)) {
+      const surfaces = []
+      object.traverse((mesh) => {
+        if (!mesh.isMesh) return
+        const solid = mesh.material
+        const faded = solid.clone()
+        faded.transparent = true
+        faded.opacity = 0.25
+        faded.depthWrite = false
+        surfaces.push({ mesh, solid, faded })
+      })
+      blockers.set(object, { boxes: [], surfaces })
+    }
     blockers
       .get(object)
+      .boxes
       .push(
         new THREE.Box3(
           new THREE.Vector3(x - width / 2, low, z - depth / 2),
@@ -510,8 +525,10 @@ export async function makeWorld(scene, renderer) {
   place(barnMesh(barn), -23, -129, 0.26, 2.25)
   place(mill, 17, -132, -0.27, 1.1)
   place(stable, -131, 40, 1.48, 1.25)
-  place(bin, 75, 0, -PI / 2, 1.2, true)
-  cutaway(bin, 75, 0, 12, 26, 0, 17)
+  place(bin, GRANARY.x, GRANARY.z, GRANARY.yaw, GRANARY.scale, true)
+  for (const { x, z, radius } of GRANARY.bins) cutaway(bin, x, z, 2 * radius, 2 * radius, 0, 13)
+  const tower = GRANARY.tower
+  cutaway(bin, tower.x, tower.z, tower.width, tower.depth, 0, 17)
   const sails = mill.getObjectByName('sails')
   const sightline = new THREE.Ray(),
     hit = new THREE.Vector3()
@@ -526,10 +543,11 @@ export async function makeWorld(scene, renderer) {
       sightline.direction.set(vehicle.x, 1.6, vehicle.z).sub(sightline.origin)
       const limit = sightline.direction.lengthSq()
       sightline.direction.normalize()
-      for (const [object, boxes] of blockers) {
-        object.visible = !boxes.some(
+      for (const { boxes, surfaces } of blockers.values()) {
+        const occluded = boxes.some(
           (box) => sightline.intersectBox(box, hit) && hit.distanceToSquared(sightline.origin) < limit,
         )
+        for (const { mesh, solid, faded } of surfaces) mesh.material = occluded ? faded : solid
       }
     },
   }

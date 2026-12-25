@@ -8,7 +8,7 @@
 | --- | --- |
 | Gameplay systems | Seven Node tests passed with `npm test`. A solo driver cut a full 80 m swath of ripe wheat for 240 bu, reversed to the lineup, loaded the wagon and then the semi, drove to the grate and sold for $2,400. A separate real WebSocket test used the direct combine to semi route. |
 | Multiplayer and saves | Two sessions joined the same room, worked one row, saw identical paused snapshots and rejected a third client. The 450th tick produced the autosave. Leave and process restart restored field, positions, grain and totals. A separate test ran the remaining growth time after reload and verified the first ripe tick. Empty and paused clocks did not advance. |
-| AAA graphics review | Inspected [chase](artifacts/chase.png), [cab](artifacts/driver.png), [harvest](artifacts/harvest.png) and [split-screen](artifacts/couch.png) images. Reframed chase and extended stubble visibility. In-cab wheel, tool articulation and tipping were also rendered in an isolated harness. Trailer orientation follows the towing vehicle rigidly. |
+| AAA graphics review | Inspected [chase](artifacts/chase.png), [cab](artifacts/driver.png), [harvest](artifacts/harvest.png) and [split-screen](artifacts/couch.png) screenshots. Reframed chase and extended stubble visibility. In-cab wheel, tool articulation and tipping were also rendered in an isolated harness. Trailer orientation follows the towing vehicle rigidly. |
 | UI | [Title](artifacts/menu.png), [showroom](artifacts/showroom.png), [pause](artifacts/pause.png), [phone](artifacts/phone.png), [portrait](artifacts/portrait.png) and [touch co-op](artifacts/phone-coop.png). Fixed wrapping of the landscape menu and adjusted narrow touch layouts. For two people use landscape. |
 | Debug/profile | `npm run inspect:canvas` sampled 4,096 opaque pixels, 302 color buckets and a 255 channel range in a 1280 × 720 drawing buffer. No console or page errors. [Inspector output](artifacts/canvas-inspection/desktop.json). |
 | QA/release | `npm run build` and the separate Cloudflare build passed. `npm run test:browser` passed both Chrome tests. After the phone layout adjustment, the expanded phone test passed including independent camera selection. Dist is about 13 MB. Test saves were separate from the default farm. |
@@ -62,3 +62,16 @@ Internal assessment on a 0–3 scale. The initial project folder was empty.
 | Performance evidence | 2 | Desktop renderer counters and emulated phone checks |
 
 Average 2.1 out of 3. No automatic failures observed in the captured acceptance paths. This is a playable build with simplified physics and stylized landscape elements. Further realism work would focus on trailer articulation, finer soil transitions and sustained profiling on mobile GPUs.
+
+## M2 Pro texture and rendering follow-up
+
+Chrome reported Apple M2 Pro through ANGLE Metal. The before and after tests used a 2560 × 1440 viewport at device pixel ratio 2, a production build, and fresh temporary saves. These are short samples with the same input sequence in each build.
+
+| Scenario | Before | Optimized | Frames above 25 ms |
+| --- | --- | --- | --- |
+| Two tractors cultivating and drilling | 59 FPS | 60 FPS | 10 of 417 → 1 of 426 over about 7.1 s |
+| Solo combine harvesting | 37 FPS | 60 FPS | 103 of 159 → 0 of 259 over about 4.3 s |
+
+Harvest 95th-percentile frame time fell from 33.4 ms to 16.8 ms. A stationary split-screen frame went from 2.64 million triangles and 690 draw calls to 1.60 million triangles and 553 calls. The optimized build uses compressed mipmaps for the resized landscape textures, local detail levels by camera, and a shared shadow map updated roughly 30 times per second when vehicles move. In the measured viewport it rendered the 3D scene at 1909 × 1073 solo or 1686 × 948 in split-screen. The HUD kept the full browser resolution. The world can look softer at high display resolutions.
+
+The replaced standalone maps dropped from 1,527,597 bytes to 785,650 bytes including the new baked stubble texture. The existing machinery GLBs already use compressed textures; their textures stayed at source resolution. [Before co-op](artifacts/texture-optimization/before-wide-coop-working.png) · [After co-op](artifacts/texture-optimization/final-wide-coop-working.png) · [After harvest](artifacts/texture-optimization/final-wide-harvest.png)

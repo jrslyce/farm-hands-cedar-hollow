@@ -4,14 +4,19 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TOOLS, MODELS } from '../shared.js'
+import { makeSprayDrone, makeYardRig, yardCabs } from './yard-vehicles.js'
 
-let loader, ready
+let loader, textures, ready
 const assets = {}
+export function farmTextureLoader(renderer) {
+  textures ??= new KTX2Loader()
+    .setTranscoderPath('/vehicles/basis/')
+    .setWorkerLimit(2)
+    .detectSupport(renderer)
+  return textures
+}
 export function vehicleLoader(renderer) {
-  if (!loader) {
-    const textures = new KTX2Loader().setTranscoderPath('/vehicles/basis/').setWorkerLimit(2).detectSupport(renderer)
-    loader = new GLTFLoader().setKTX2Loader(textures).setMeshoptDecoder(MeshoptDecoder)
-  }
+  loader ??= new GLTFLoader().setKTX2Loader(farmTextureLoader(renderer)).setMeshoptDecoder(MeshoptDecoder)
   return loader
 }
 
@@ -76,7 +81,8 @@ function prepareCab(scene, name) {
   const box = new T.Box3(point(...region.slice(0, 3)), point(...region.slice(3)))
   const v = point(),
     kept = []
-  const inside = (i) => box.containsPoint(v.fromBufferAttribute(attributes.position, i).applyMatrix4(body.matrixWorld))
+  const inside = (i) =>
+    box.containsPoint(v.fromBufferAttribute(attributes.position, i).applyMatrix4(body.matrixWorld))
   for (let i = 0; i < index.count; i += 3) {
     const a = index.getX(i),
       b = index.getX(i + 1),
@@ -122,7 +128,8 @@ function paintBody(mesh, type, color, materials) {
 export function makeVehicle(kind, color, tool, modelId) {
   const type = kind === 'wagon' ? 'tractor' : kind
   const root = new T.Group()
-  const cab = cabs[type].clone()
+  const authored = kind === 'utility' || kind === 'mower'
+  const cab = cabs[type]?.clone() ?? point(...yardCabs[modelId])
   const steps = [],
     materials = new Set(),
     geometries = new Set(),
@@ -151,6 +158,8 @@ export function makeVehicle(kind, color, tool, modelId) {
   }
   if (type === 'combine') contact(5.9, 11, 1.5)
   else if (type === 'semi') contact(4.4, 11, -1.63)
+  else if (authored) contact((MODELS[modelId].size?.[0] ?? 1.65) * 1.4, (MODELS[modelId].size?.[1] ?? 2.6) * 1.3, 0)
+  else if (kind === 'drone') contact(3, 3, 0)
   else contact(4.4, 6.7, 0)
   if (kind === 'semi' || kind === 'wagon') contact(4.3, 9.2, 7.3)
   function batch(parent, draw) {
@@ -222,6 +231,19 @@ export function makeVehicle(kind, color, tool, modelId) {
           reel = get('reel'),
           auger = get('header_auger')
         header.scale.x = 0.78
+        if (tool === 'cornHeader') {
+          get('header_mesh').visible = reel.visible = auger.visible = false
+          batch(header, ({ box, rod, part }) => {
+            box(rubber, 7.55, 0.64, 0.49, 0, -0.43, 1.08)
+            box(color, 7.55, 0.17, 1.38, 0, -0.65, 2.13)
+            rod(steel, 0.22, [-3.65, -0.37, 1.7], [3.65, -0.37, 1.7], 14)
+            for (let i = -4; i <= 4; i++) {
+              const x = i * 0.887
+              part(new T.ConeGeometry(0.49, 2.67, 4, 1, false, Math.PI / 4).scale(1, 1, .56), color, x, -.69, 3.32, Math.PI / 2)
+              box(orange, .23, .16, .24, x, -.71, 4.46)
+            }
+          })
+        }
         for (const side of ['L', 'R']) {
           const barrel = get('header_ram_' + side + '_barrel')
           const rod = get('header_ram_' + side + '_rod')
@@ -280,7 +302,28 @@ export function makeVehicle(kind, color, tool, modelId) {
       }
     }
   }
-  rig(type, type === 'semi' ? 4 : 0)
+  if (kind === 'drone') {
+    const { geo, mat } = makeSprayDrone(root, batch, steps)
+    geometries.add(geo)
+    materials.add(mat)
+    return {
+      root, cab,
+      update(dt, v) { for (const step of steps) step(dt, v) },
+      dispose() {
+        root.removeFromParent()
+        for (const material of materials) material.dispose()
+        for (const geometry of geometries) geometry.dispose()
+      },
+    }
+  }
+  if (authored) {
+    makeYardRig(root, batch, steps, (geometry) => {
+      const material = new T.MeshStandardMaterial({ color: 0x6791a2, roughness: .18, transparent: true, opacity: .34, depthWrite: false, side: T.DoubleSide })
+      geometries.add(geometry)
+      materials.add(material)
+      root.add(new T.Mesh(geometry, material))
+    }, modelId, color)
+  } else rig(type, type === 'semi' ? 4 : 0)
   if (kind === 'wagon' || kind === 'semi') rig('trailer', kind === 'semi' ? 6.65 : 6.25)
   if (kind === 'wagon') {
     batch(root, ({ rod }) => {
@@ -329,7 +372,11 @@ export function makeVehicle(kind, color, tool, modelId) {
       grain.visible = !!other || dumping
       if (other) {
         const bedOffset = other.model === 'semi' ? 7.44 : 7.04
-        to.set(Math.sin(other.yaw) * bedOffset + other.x - v.x, 2.32, Math.cos(other.yaw) * bedOffset + other.z - v.z)
+        to.set(
+          Math.sin(other.yaw) * bedOffset + other.x - v.x,
+          2.32,
+          Math.cos(other.yaw) * bedOffset + other.z - v.z,
+        )
         to.applyAxisAngle(up, -v.yaw)
         diff.subVectors(to, pivot)
       }
@@ -337,7 +384,12 @@ export function makeVehicle(kind, color, tool, modelId) {
       const delta = target - angle
       angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 7))
       pitch = T.MathUtils.damp(pitch, other ? -0.3 : 0, 7, dt)
-      length = T.MathUtils.damp(length, other ? T.MathUtils.clamp(diff.length() / 4.34, 0.79, 1.72) : 1, 6, dt)
+      length = T.MathUtils.damp(
+        length,
+        other ? T.MathUtils.clamp(diff.length() / 4.34, 0.79, 1.72) : 1,
+        6,
+        dt,
+      )
       for (const pipe of augers) {
         pipe.rotation.set(pitch, angle, 0, 'YXZ')
         pipe.scale.z = length
@@ -420,7 +472,8 @@ export function makeVehicle(kind, color, tool, modelId) {
     rod(rubber, 0.073, [0, 0, -0.042], [0, 0, 0.02], 20)
     rod(steel, 0.048, [0, 0, 0.02], [0, 0, 0.025], 20)
     rod(color, 0.042, [0, 0, 0.025], [0, 0, 0.028], 20)
-    for (let i = -1; i <= 1; i++) box(ivory, 0.009, 0.041 - 0.01 * Math.abs(i), 0.003, i * 0.014, 0, 0.03, 0, 0, -0.23)
+    for (let i = -1; i <= 1; i++)
+      box(ivory, 0.009, 0.041 - 0.01 * Math.abs(i), 0.003, i * 0.014, 0, 0.03, 0, 0, -0.23)
   })
   batch(consoleRoot, ({ rod, box }) => {
     rod(rubber, 0.046, [0, -0.23, -0.18], [0, 0, 0])
@@ -431,6 +484,8 @@ export function makeVehicle(kind, color, tool, modelId) {
     rod(orange, 0.036, [0.31, -0.12, -0.03], [0.31, -0.06, -0.03])
     box(iron, 0.215, 0.178, 0.04, 0.335, 0.035, -0.22, -0.47, -0.28)
   })
+  // The driver's body and cockpit fittings are enclosed by the cab shadow.
+  for (const interior of [figure, consoleRoot]) interior.traverse((object) => (object.castShadow = false))
   // A small in-cab display remains legible under changing outdoor lighting.
   const canvas = document.createElement('canvas')
   canvas.width = 256
@@ -476,7 +531,8 @@ export function makeVehicle(kind, color, tool, modelId) {
       for (const d of [-1, 1]) {
         // Axle guards, access steps, marker lights and rear hydraulic couplers.
         box(rubber, 0.27, 0.47, 0.12, 0.83 * d, 0.68, -0.125)
-        for (let i = 0; i < 3; i++) box(steel, 0.31, 0.04, 0.34, (0.92 - i * 0.06) * d, 0.43 + 0.21 * i, -0.125)
+        for (let i = 0; i < 3; i++)
+          box(steel, 0.31, 0.04, 0.34, (0.92 - i * 0.06) * d, 0.43 + 0.21 * i, -0.125)
         box(rubber, 0.29, 0.112, 0.089, 0.925 * d, 1.32, 1.65)
         box(0xe22f20, 0.164, 0.079, 0.09, 0.89 * d, 1.32, 1.657)
         box(orange, 0.082, 0.079, 0.09, 1.024 * d, 1.32, 1.657)
@@ -500,6 +556,7 @@ export function makeVehicle(kind, color, tool, modelId) {
     })
   }
   if (kind === 'tractor' && tool && !['none', 'header'].includes(tool)) {
+    const drillTool = tool === 'drill' || tool === 'grassDrill'
     const lift = new T.Group(),
       implement = new T.Group()
     implement.name = 'storedTool'
@@ -526,11 +583,11 @@ export function makeVehicle(kind, color, tool, modelId) {
         box(0xe33d16, 0.16, 0.086, 0.027, 1.83 * d, 0.78, 0.115)
       }
       box(paint, 3.96, 0.125, 0.14, 0, 0.73, 0)
-      if (tool === 'cultivator' || tool === 'drill') {
+      if (tool === 'cultivator' || drillTool) {
         // Refit the CAD sections for a four-metre pass. The original static
         // transport wheels are replaced with live pivots below.
-        const model = assets[tool]
-        const drill = tool === 'drill'
+        const model = assets[drillTool ? 'drill' : tool]
+        const drill = drillTool
         const scale = drill ? 1.36 : 1.72
         model.traverse((m) => {
           if (!m.isMesh || m.name.includes('wheel') || m.name === 'tongue' || m.name === 'drawbar') return
@@ -566,11 +623,31 @@ export function makeVehicle(kind, color, tool, modelId) {
             rod(iron, 0.038, [x, 0.39, -0.27], [x, 0.02, -0.42])
             box(steel, 0.18, 0.025, 0.24, x, 0.017, -0.45, -0.19)
             for (let j = 0; j < 4; j++)
-              part(new T.TorusGeometry(0.083, 0.016, 4, 10), iron, x + 0.035 * j - 0.05, 0.66, -0.48, 0, Math.PI / 2)
+              part(
+                new T.TorusGeometry(0.083, 0.016, 4, 10),
+                iron,
+                x + 0.035 * j - 0.05,
+                0.66,
+                -0.48,
+                0,
+                Math.PI / 2,
+              )
             rod(steel, 0.026, [x, 0.54, 0.49], [x, 0.82, 0.49])
             rod(iron, 0.021, [x, 0.76, 0.49], [x, 0.14, 0.63])
           }
           for (const d of [-1, 1]) rod(iron, 0.04, [1.87 * d, 0.72, 0.49], [1.87 * d, 0.24, 0.91])
+        }
+      } else if (tool === 'cornPlanter') {
+        box(iron, 3.78, .16, .24, 0, .46, .35)
+        rod(steel, .06, [-1.89,.91,.12], [1.89,.91,.12])
+        for (let i = 0; i < 6; i++) {
+          const x = (i - 2.5) * .59
+          box(paint, .43, .56, .64, x, .95, .36)
+          box(ivory, .46, .08, .67, x, 1.28, .36)
+          rod(iron, .046, [x,.72,.36], [x,.24,.67])
+          rod(steel, .23, [x-.041,.25,.65], [x+.041,.25,.65], 16)
+          for (const d of [-1, 1])
+            rod(rubber, .15, [x+d*.103-.035,.16,1.04], [x+d*.103+.035,.16,1.04], 12)
         }
       } else if (tool === 'sprayer') {
         rod(ivory, 0.51, [-0.87, 1.22, 0], [0.87, 1.22, 0], 24)
@@ -610,10 +687,10 @@ export function makeVehicle(kind, color, tool, modelId) {
         if (v.down) gauge.rotation.x -= (v.speed * dt) / 0.285
       })
     }
-    if (tool === 'cultivator' || tool === 'drill') {
+    if (tool === 'cultivator' || drillTool) {
       const roller = batch(implement, ({ part, rod }) => {
         rod(iron, 0.041, [-1.88, 0, 0], [1.88, 0, 0])
-        if (tool === 'drill') {
+        if (drillTool) {
           for (let i = -4; i <= 4; i++) {
             const x = i * 0.428
             rod(rubber, 0.174, [x - 0.075, 0, 0], [x + 0.075, 0, 0], 14)
@@ -625,11 +702,12 @@ export function makeVehicle(kind, color, tool, modelId) {
               y = 0.21 * Math.sin((i * Math.PI) / 4)
             rod(iron, 0.023, [-1.87, x, y], [1.87, x, y], 6)
           }
-          for (let i = -3; i <= 3; i++) rod(paint, 0.226, [i * 0.61 - 0.021, 0, 0], [i * 0.61 + 0.021, 0, 0], 16)
+          for (let i = -3; i <= 3; i++)
+            rod(paint, 0.226, [i * 0.61 - 0.021, 0, 0], [i * 0.61 + 0.021, 0, 0], 16)
         }
       })
-      const radius = tool === 'drill' ? 0.174 : 0.233
-      roller.position.set(0, radius, tool === 'drill' ? 0.41 : 0.91)
+      const radius = drillTool ? 0.174 : 0.233
+      roller.position.set(0, radius, drillTool ? 0.41 : 0.91)
       steps.push((dt, v) => {
         if (v.down) roller.rotation.x -= (v.speed * dt) / radius
       })
@@ -663,8 +741,10 @@ export function makeVehicle(kind, color, tool, modelId) {
       for (let i = 0; i < pts.count; i++) {
         const f = (i / pts.count + time * (spraying || granular ? 1.9 : 0.95)) % 1
         const jitter = Math.sin(187 * i)
-        if (spraying) pts.setXYZ(i, ((i % 13) - 6) * 0.31 + 0.12 * f * jitter, 0.46 * (1 - f), 4.65 + 0.09 * f)
-        else if (granular) pts.setXYZ(i, (i % 2 ? -0.65 : 0.65) + f * 1.29 * jitter, 0.43 * (1 - f * f), 4 + 0.91 * f)
+        if (spraying)
+          pts.setXYZ(i, ((i % 13) - 6) * 0.31 + 0.12 * f * jitter, 0.46 * (1 - f), 4.65 + 0.09 * f)
+        else if (granular)
+          pts.setXYZ(i, (i % 2 ? -0.65 : 0.65) + f * 1.29 * jitter, 0.43 * (1 - f * f), 4 + 0.91 * f)
         else
           pts.setXYZ(
             i,

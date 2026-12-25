@@ -29,6 +29,7 @@ async function launch(t, file, overrides = {}) {
       TLS_CERT: '',
       BACKUP_URL: '',
       BACKUP_TOKEN: '',
+      FARM_JOIN_CODE: '',
       ...overrides,
     },
   })
@@ -54,14 +55,33 @@ async function launch(t, file, overrides = {}) {
   })
   assert.match(logs, /Cedar Hollow ready at/, logs)
   const endpoint = logs.match(/https?:\/\/127\.0\.0\.1:\d+/)[0]
-  async function connect() {
-    const room = await new Client(endpoint).join('farm')
+  async function connect(options = {}) {
+    const room = await new Client(endpoint).join('farm', options)
     room.onMessage('notice', () => {})
     await waitUntil(() => room.state?.vehicles?.size >= 5, 'initial state')
     return room
   }
   return { endpoint, connect, stop }
 }
+
+test('the shared farm code admits two peers into one room without disclosing the code', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'cedar-code-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const host = await launch(t, join(dir, 'farm.json'), { FARM_JOIN_CODE: 'cedar-test-code' })
+  const client = new Client(host.endpoint)
+  const settings = await fetch(host.endpoint + '/api/join-settings').then((response) => response.json())
+  assert.deepEqual(settings, { requiresCode: true })
+  await assert.rejects(client.join('farm'), /Incorrect farm code/)
+  await assert.rejects(client.join('farm', { code: 'wrong' }), /Incorrect farm code/)
+  const a = await host.connect({ code: 'cedar-test-code' })
+  const b = await host.connect({ code: ' CEDAR-TEST-CODE ' })
+  assert.equal(a.roomId, b.roomId)
+  assert.notEqual(a.sessionId, b.sessionId)
+  await assert.rejects(host.connect({ code: 'cedar-test-code' }))
+  await b.leave()
+  await a.leave()
+  await host.stop()
+})
 
 test(
   'live WS solo harvest, co-op planting, pause, autosave and process restart',
